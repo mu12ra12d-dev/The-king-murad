@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environmental Health Quiz</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            min-height: 100vh;
+            color: #eaeaea;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { text-align: center; padding: 30px; }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d9ff, #e94560);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .start-screen, .quiz-card, .results-screen {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn {
+            background: linear-gradient(90deg, #00d9ff, #00b4d8);
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 10px;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d9ff, #e94560);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .option {
+            background: rgba(255,255,255,0.03);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option:hover { border-color: #00d9ff; transform: translateX(5px); }
+        .option.correct { border-color: #2ecc71; background: rgba(46,204,113,0.1); }
+        .option.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.1); }
+        .option.disabled { pointer-events: none; opacity: 0.6; }
+        .hidden { display: none !important; }
+        .section-tag {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .feedback {
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+        .feedback.correct { background: rgba(46,204,113,0.1); border: 1px solid #2ecc71; }
+        .feedback.wrong { background: rgba(231,76,60,0.1); border: 1px solid #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Environmental Health Quiz</h1>
+            <p>150 Questions • 6 Topics</p>
+        </div>
+
+        <div class="start-screen" id="start">
+            <h2>Ready?</h2>
+            <p>Noise, Radiation, Food, Additives, Waste, Water</p>
+            <button class="btn" onclick="start()">Start Quiz</button>
+        </div>
+
+        <div class="quiz-card hidden" id="quiz">
+            <div class="progress-bar"><div class="progress-fill" id="fill"></div></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                <span id="qnum">1/150</span>
+                <span id="score">0/150</span>
+            </div>
+            <span class="section-tag" id="tag">Noise</span>
+            <h3 id="question"></h3>
+            <div id="options"></div>
+            <div class="feedback hidden" id="feedback"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:20px;">
+                <button class="btn btn-secondary" onclick="prev()">Prev</button>
+                <button class="btn" onclick="next()" id="nextBtn" disabled>Next</button>
+            </div>
+        </div>
+
+        <div class="results-screen hidden" id="results">
+            <h1 id="emoji">🎉</h1>
+            <h2 id="finalScore">0/150</h2>
+            <p id="msg"></p>
+            <button class="btn" onclick="restart()">Retake</button>
+            <div id="review"></div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {s:"Noise",q:"What is noise?",o:["Pleasant sound","Unwanted sound","Low frequency","High frequency"],a:1,e:"Noise is unwanted sound causing disturbance"},
+            {s:"Noise",q:"Frequency is measured in?",o:["dB","Hz","Watts","Pascals"],a:1,e:"Frequency is measured in Hertz (Hz)"},
+            {s:"Noise",q:"Normal human hearing range?",o:["20-20,000 Hz","50-50,000 Hz","10-10,000 Hz","100-100,000 Hz"],a:0,e:"Normal range is 20-20,000 Hz"},
+            {s:"Noise",q:"Intensity is measured in?",o:["Hz","dB","Watts","Volts"],a:1,e:"Intensity is measured in Decibels (dB)"},
+            {s:"Noise",q:"Normal conversation level?",o:["20-30 dB","30-65 dB","60-80 dB","100-120 dB"],a:1,e:"Normal conversation is 30-65 dB"},
+            {s:"Noise",q:"Threshold of pain?",o:["100 dB","120 dB","140 dB","150 dB"],a:2,e:"Threshold of pain is 140 dB"},
+            {s:"Noise",q:"Sudden bursts like explosions?",o:["Continuous","Intermittent","Impulsive","Steady"],a:2,e:"Impulsive noise has sudden bursts"},
+            {s:"Noise",q:"Measures sound intensity?",o:["Audiometer","Sound level meter","Analyzer","Spectrometer"],a:1,e:"Sound level meter measures intensity"},
+            {s:"Noise",q:"Measures hearing ability?",o:["Sound level meter","Analyzer","Audiometer","Oscilloscope"],a:2,e:"Audiometer measures hearing ability"},
+            {s:"Noise",q:"Auditory fatigue frequency?",o:["1000 Hz","2000 Hz","4000 Hz","8000 Hz"],a:2,e:"Auditory fatigue appears at 4000 Hz"},
+            {s:"Noise",q:"Tympanic membrane rupture?",o:[">100 dB",">120 dB",">140 dB",">160 dB"],a:3,e:"Above 160 dB may rupture eardrum"},
+            {s:"Noise",q:"Non-auditory effect?",o:["Tinnitus","Fatigue","Blood pressure rise","Deafness"],a:2,e:"Blood pressure rise is non-auditory"},
+            {s:"Noise",q:"Temporary hearing loss range?",o:["2,000-4,000 Hz","4,000-6,000 Hz","6,000-8,000 Hz","1,000-3,000 Hz"],a:1,e:"Temporary loss at 4,000-6,000 Hz"},
+            {s:"Noise",q:"Max conversation limit?",o:["65 dB","75 dB","85 dB","95 dB"],a:2,e:"Maximum is 85 dB"},
+            {s:"Noise",q:"Continuous noise example?",o:["Traffic","Factory","Explosions","Gunshots"],a:1,e:"Factory machines are continuous"},
+            {s:"Noise",q:"Ringing in ear is called?",o:["Vertigo","Tinnitus","Fatigue","Presbycusis"],a:1,e:"Tinnitus is ringing in the ear"},
+            {s:"Noise",q:"Auditory fatigue level?",o:["50 dB","70 dB","90 dB","110 dB"],a:2,e:"Appears at 90 dB region"},
+            {s:"Noise",q:"Control along path?",o:["Earplugs","Trees","Rotation","Maintenance"],a:1,e:"Planting trees controls noise along path"},
+            {s:"Noise",q:"Street traffic level?",o:["30-50 dB","60-80 dB","90-100 dB","110-120 dB"],a:1,e:"Street traffic is 60-80 dB"},
+            {s:"Noise",q:"Prevent emergence of risk?",o:["Primary","Secondary","Tertiary","Primordial"],a:3,e:"Primordial prevents risk emergence"},
+            {s:"Noise",q:"Car horn level?",o:["80 dB","100 dB","120 dB","140 dB"],a:2,e:"Car horn is ~120 dB"},
+            {s:"Noise",q:"Individual protection?",o:["Barriers","Earplugs","Trees","Buildings"],a:1,e:"Earplugs/earmuffs protect individuals"},
+            {s:"Noise",q:"Whispering level?",o:["10-15 dB","20-30 dB","40-50 dB","60-70 dB"],a:1,e:"Whispering is 20-30 dB"},
+            {s:"Noise",q:"High or low pitch indicator?",o:["Sound meter","Audiometer","Octave analyzer","Spectrograph"],a:2,e:"Octave band analyzer shows pitch"},
+            {s:"Noise",q:"Prevention before problem?",o:["Primary","Secondary","Tertiary","Primordial"],a:3,e:"Primordial prevents before problem"},
+
+            {s:"Radiation",q:"What is radiation?",o:["Sound waves","Energy waves/particles","Heat only","Light only"],a:1,e:"Radiation is energy in waves or particles"},
+            {s:"Radiation",q:"Absorbed dose unit?",o:["Sv","Bq","Gy","Rem"],a:2,e:"Gray (Gy) measures absorbed dose"},
+            {s:"Radiation",q:"Biological effect unit?",o:["Gy","Sv","Bq","Rad"],a:1,e:"Sievert (Sv) measures biological effect"},
+            {s:"Radiation",q:"Max outer space radiation?",o:["0.1 rad/yr","0.5 rad/yr","1.0 rad/yr","5.0 rad/yr"],a:0,e:"Max from space is 0.1 rad/year"},
+            {s:"Radiation",q:"Max man-made radiation?",o:["0.1 rad/yr","1.0 rad/yr","5.0 rad/yr","10.0 rad/yr"],a:2,e:"Max man-made is 5.0 rad/year"},
+            {s:"Radiation",q:"Penetrates body tissues?",o:["Non-ionizing","Ionizing","Mechanical","Thermal"],a:1,e:"Ionizing radiation penetrates tissues"},
+            {s:"Radiation",q:"Electromagnetic ionizing?",o:["Alpha","Beta","X-rays","UV"],a:2,e:"X-rays are electromagnetic ionizing"},
+            {s:"Radiation",q:"10x more harmful than X-rays?",o:["Beta","Alpha","Protons","Neutrons"],a:1,e:"Alpha particles are 10x more harmful"},
+            {s:"Radiation",q:"UV wavelength range?",o:["20-400 nm","400-700 nm","700-1000 nm","1mm-1m"],a:0,e:"UV is 20-400 nm"},
+            {s:"Radiation",q:"NOT ionizing?",o:["Gamma","X-rays","UV","Alpha"],a:2,e:"UV is NOT ionizing radiation"},
+            {s:"Radiation",q:"Natural UV source?",o:["Earth","Sun","Moon","Stars"],a:1,e:"Sun is natural UV source"},
+            {s:"Radiation",q:"Short-term UV skin effect?",o:["Cancer","Degeneration","Suntan","Elasticity loss"],a:2,e:"Suntan is short-term effect"},
+            {s:"Radiation",q:"Long-term UV skin effect?",o:["Erythema","Edema","Skin cancer","Blisters"],a:2,e:"Skin cancer is long-term effect"},
+            {s:"Radiation",q:"UV eye condition?",o:["Glaucoma","Conjunctivitis","Macular","Retinitis"],a:1,e:"Conjunctivitis from UV"},
+            {s:"Radiation",q:"Light sensitivity?",o:["Conjunctivitis","Keratitis","Photophobia","Corneal ulcer"],a:2,e:"Photophobia is light sensitivity"},
+            {s:"Radiation",q:"Microwave prolonged effect?",o:["Skin cancer","Cataract","Glaucoma","Retinal detachment"],a:1,e:"Microwaves may cause cataract"},
+            {s:"Radiation",q:"LASER stands for?",o:["Light Amplification by Stimulated Emission of Radiation","Light Absorption","Laser Amplification","Light Amplification Systematic"],a:0,e:"LASER = Light Amplification by Stimulated Emission of Radiation"},
+            {s:"Radiation",q:"Natural radiation source?",o:["X-rays","CT scans","Cosmic rays","Nuclear reactors"],a:2,e:"Cosmic rays are natural"},
+            {s:"Radiation",q:"Prodromal stage symptoms?",o:["Fever","Anorexia, nausea, vomiting","Asymptomatic","Disorientation"],a:1,e:"Prodromal: anorexia, nausea, vomiting"},
+            {s:"Radiation",q:"Latent stage duration?",o:["8-48 hrs","1-2 weeks","3 weeks","15 weeks"],a:1,e:"Latent stage is 1-2 weeks"},
+            {s:"Radiation",q:"Biological effect?",o:["Suntan","Mutations","Conjunctivitis","Photophobia"],a:1,e:"Mutations are biological effect"},
+            {s:"Radiation",q:"Personal dosimeter use?",o:["Sound intensity","Radiation dose","Air quality","Chemicals"],a:1,e:"Records cumulative radiation dose"},
+            {s:"Radiation",q:"Screening prevention level?",o:["Primordial","Primary","Secondary","Tertiary"],a:2,e:"Screening is secondary prevention"},
+            {s:"Radiation",q:"Visible light wavelength?",o:["20-400 nm","400-700 nm","700-1000 nm","1mm-1m"],a:1,e:"Visible light is 400-700 nm"},
+            {s:"Radiation",q:"Man-made radiation source?",o:["Cosmic rays","Terrestrial","Medical procedures","Radon"],a:2,e:"Medical procedures are man-made"},
+
+            {s:"Food",q:"Food hygiene definition?",o:["Tasty food","Safe food measures","Shelf life","Reduce cost"],a:1,e:"Ensures safe, fit food for consumption"},
+            {s:"Food",q:"Food fortification?",o:["Preservatives","Add nutrients","Add color","Add flavor"],a:1,e:"Adding nutrients to improve diet"},
+            {s:"Food",q:"Fortification prevention level?",o:["Primary","Secondary","Tertiary","Primordial"],a:0,e:"Fortification is primary prevention"},
+            {s:"Food",q:"Example of fortification?",o:["Iodine in salt","Sugar in tea","Salt in meat","Pepper in soup"],a:0,e:"Iodine in salt is fortification"},
+            {s:"Food",q:"Mass fortification?",o:["Specific groups","Widely consumed","Voluntary","Expensive foods"],a:1,e:"Mass = widely consumed foods"},
+            {s:"Food",q:"Iodine prevents?",o:["Anemia","Goiter","Blindness","Neural defects"],a:1,e:"Iodine prevents goiter"},
+            {s:"Food",q:"Flour fortified with?",o:["Iron","Iodine","Folic acid","Vitamin A"],a:2,e:"Folic acid prevents neural tube defects"},
+            {s:"Food",q:"Vitamin in cooking oils (Africa)?",o:["B","C","D","A"],a:3,e:"Vitamin A added to oils"},
+            {s:"Food",q:"Fortification criterion?",o:["Expensive","Constantly consumed","Changes taste","Raises price"],a:1,e:"Vehicle must be constantly consumed"},
+            {s:"Food",q:"Targeted fortification?",o:["Widely consumed","Specific groups","Voluntary","Beverages"],a:1,e:"Targeted = specific groups"},
+            {s:"Food",q:"Benefit of fortification?",o:["Expensive","Major changes","Cost-effective","Wealthy only"],a:2,e:"Cost-effective public health intervention"},
+            {s:"Food",q:"Dental fluorosis from?",o:["Iron","Iodine","Fluoride","Zinc"],a:2,e:"Excess fluoride causes fluorosis"},
+            {s:"Food",q:"Water fluoridation adds?",o:["Iodine","Fluoride","Iron","Calcium"],a:1,e:"Fluoride added to water"},
+            {s:"Food",q:"Voluntary fortification?",o:["Mass","Targeted","Market-driven","Government"],a:2,e:"Market-driven is voluntary"},
+            {s:"Food",q:"Hidden hunger?",o:["No calories","No protein","Micronutrient deficiency","Overeating"],a:2,e:"Hidden hunger = micronutrient deficiency"},
+            {s:"Food",q:"Rice fortified with?",o:["Vitamin D","Zinc","Iron","Calcium"],a:2,e:"Iron fortified in rice"},
+            {s:"Food",q:"Nutrient amount should?",o:["Be hazardous","Not be toxic","Be high","Change taste"],a:1,e:"Should not be hazardous or toxic"},
+            {s:"Food",q:"Fortification addresses?",o:["Secondary","Tertiary","Primordial","None"],a:2,e:"Addresses primordial prevention"},
+            {s:"Food",q:"Challenge in fortification?",o:["Correct dosage","Taste better","Reduce cost","Increase production"],a:0,e:"Ensuring correct dosage is challenge"},
+            {s:"Food",q:"Iodized salt is?",o:["Targeted","Market-driven","Mass","None"],a:2,e:"Iodized salt is mass fortification"},
+            {s:"Food",q:"Prevents anemia?",o:["A","Iron","Iodine","Calcium"],a:1,e:"Iron prevents anemia"},
+            {s:"Food",q:"Excess fluoride effect?",o:["Caries","Fluorosis","Goiter","Cyanosis"],a:1,e:"Excess fluoride causes fluorosis"},
+            {s:"Food",q:"Supplementary foods for?",o:["All","Elderly & children","Adults","Pregnant"],a:1,e:"For elderly and children"},
+            {s:"Food",q:"Screening deficiencies?",o:["Primordial","Primary","Secondary","Tertiary"],a:2,e:"Screening is secondary prevention"},
+            {s:"Food",q:"Should NOT change?",o:["Nutrition","Taste/smell/look","Cost","Shelf life"],a:1,e:"Taste, smell, appearance should not change"},
+
+            {s:"Additives",q:"Food additives?",o:["Improve flavor/texture","Natural components","Natural nutrients","Toxins"],a:0,e:"Substances to improve properties"},
+            {s:"Additives",q:"Prevents spoilage?",o:["Colorings","Flavorings","Preservatives","Sweeteners"],a:2,e:"Preservatives prevent spoilage"},
+            {s:"Additives",q:"Preservative example?",o:["Tartrazine","Sodium benzoate","Saccharin","Lecithin"],a:1,e:"Sodium benzoate is preservative"},
+            {s:"Additives",q:"Direct additives?",o:["Unsafe","Deliberately added safe","From packaging","Environmental"],a:1,e:"Deliberately added and safe"},
+            {s:"Additives",q:"Indirect additives?",o:["Deliberate","Incidental contaminants","Flavoring","Preservatives"],a:1,e:"Incidental through processing"},
+            {s:"Additives",q:"Coloring agent?",o:["Sodium benzoate","MSG","Tartrazine","Lecithin"],a:2,e:"Tartrazine is coloring agent"},
+            {s:"Additives",q:"MSG is?",o:["Preservative","Sweetener","Flavoring","Color"],a:2,e:"MSG is flavoring agent"},
+            {s:"Additives",q:"Artificial sweetener?",o:["Sugar","Saccharin","Honey","Fructose"],a:1,e:"Saccharin is artificial"},
+            {s:"Additives",q:"Emulsifiers function?",o:["Prevent microbes","Add color","Maintain texture","Replace sugar"],a:2,e:"Maintain texture and consistency"},
+            {s:"Additives",q:"Prevents oxidation?",o:["Preservatives","Colorings","Antioxidants","Sweeteners"],a:2,e:"Antioxidants prevent oxidation"},
+            {s:"Additives",q:"Health effect of additives?",o:["Vision","Allergies","Appetite","Memory"],a:1,e:"Can cause allergic reactions"},
+            {s:"Additives",q:"Physical preservation?",o:["Salting","Pickling","Refrigeration","Fermentation"],a:2,e:"Refrigeration is physical"},
+            {s:"Additives",q:"Removes moisture?",o:["Canning","Drying","Pasteurization","Irradiation"],a:1,e:"Drying removes moisture"},
+            {s:"Additives",q:"Pasteurization?",o:["Freezing","Heat kills pathogens","Adding salt","Radiation"],a:1,e:"Heat treatment to kill pathogens"},
+            {s:"Additives",q:"Heat + airtight containers?",o:["Salting","Drying","Canning","Fermentation"],a:2,e:"Canning uses heat and airtight"},
+            {s:"Additives",q:"Chemical preservation?",o:["Refrigeration","Freezing","Salting","Pasteurization"],a:2,e:"Salting is chemical method"},
+            {s:"Additives",q:"Biological preservation?",o:["Canning","Irradiation","Fermentation","Vacuum"],a:2,e:"Fermentation is biological"},
+            {s:"Additives",q:"Bacteriostatic method?",o:["Heating","Canning","Dehydration","Irradiation"],a:2,e:"Dehydration inhibits growth"},
+            {s:"Additives",q:"Bactericidal method?",o:["Salting","Refrigeration","Heating/canning","Drying"],a:2,e:"Heating and canning kill bacteria"},
+            {s:"Additives",q:"Uses beneficial microbes?",o:["Pickling","Fermentation","Salting","Drying"],a:1,e:"Fermentation uses beneficial microbes"},
+            {s:"Additives",q:"Improper canning risk?",o:["Nutrition loss","Botulism","Color change","Taste change"],a:1,e:"Risk of botulism"},
+            {s:"Additives",q:"Traditional preservation?",o:["Refrigeration","Freezing","Sun-drying","Vacuum"],a:2,e:"Sun-drying is traditional"},
+            {s:"Additives",q:"Controlled radiation?",o:["Pasteurization","Irradiation","Canning","Drying"],a:1,e:"Irradiation uses radiation"},
+            {s:"Additives",q:"Fridge temperature?",o:["10C","5C","0C","15C"],a:1,e:"Below 5C recommended"},
+            {s:"Additives",q:"Chill perishable foods?",o:["1 hr","2 hrs","4 hrs","6 hrs"],a:1,e:"Within 2 hours"},
+
+            {s:"Waste",q:"General waste %?",o:["50-60%","75-85%","15-25%","90-95%"],a:1,e:"75-85% is general waste"},
+            {s:"Waste",q:"Hazardous waste %?",o:["75-85%","50-60%","15-25%","5-10%"],a:2,e:"15-25% is hazardous"},
+            {s:"Waste",q:"Pathogens in waste?",o:["General","Infectious","Pharmaceutical","Chemical"],a:1,e:"Infectious waste has pathogens"},
+            {s:"Waste",q:"Most important step?",o:["Incineration","Segregation","Collection","Storage"],a:1,e:"Segregation is most important"},
+            {s:"Waste",q:"Infectious waste color?",o:["Yellow","Red","Blue","Black"],a:0,e:"Yellow for infectious"},
+            {s:"Waste",q:"Tissues and organs?",o:["Infectious","Pathological","Sharps","Chemical"],a:1,e:"Pathological = tissues/organs"},
+            {s:"Waste",q:"Sharps example?",o:["Bandages","Needles/syringes","Expired meds","Formaldehyde"],a:1,e:"Needles and syringes"},
+            {s:"Waste",q:"Max storage time?",o:["12-24 hrs","24-48 hrs","48-72 hrs","72-96 hrs"],a:1,e:"24-48 hours maximum"},
+            {s:"Waste",q:"Burns at high temp?",o:["Autoclaving","Chemical","Incineration","Microwave"],a:2,e:"Incineration burns waste"},
+            {s:"Waste",q:"Steam under pressure?",o:["Incineration","Autoclaving","Chemical","Deep burial"],a:1,e:"Autoclaving uses steam"},
+            {s:"Waste",q:"Environment-friendly?",o:["Incineration","Autoclaving","Open burning","Dumping"],a:1,e:"Autoclaving is eco-friendly"},
+            {s:"Waste",q:"Disinfection chemical?",o:["Formaldehyde","Sodium hypochlorite","Iodine","Alcohol"],a:1,e:"Sodium hypochlorite for disinfection"},
+            {s:"Waste",q:"Remote area disposal?",o:["Incineration","Deep burial","Autoclaving","Microwave"],a:1,e:"Deep burial for remote areas"},
+            {s:"Waste",q:"Disease from waste?",o:["Malaria","Hepatitis B","Dengue","Cholera"],a:1,e:"Hepatitis B from waste"},
+            {s:"Waste",q:"PPE for waste handling?",o:["Gloves only","Mask only","Full PPE","Gowns only"],a:2,e:"Gloves, masks, goggles, gowns, boots"},
+            {s:"Waste",q:"Most effective infection control?",o:["Vaccination","PPE","Hand hygiene","Isolation"],a:2,e:"Hand hygiene is most effective"},
+            {s:"Waste",q:"Healthcare worker vaccine?",o:["Hep A","Hep B","Flu","Pneumonia"],a:1,e:"Hepatitis B vaccine"},
+            {s:"Waste",q:"Physical hazard?",o:["HIV","Needle-stick","Toxic","Radiation"],a:1,e:"Needle-stick injuries"},
+            {s:"Waste",q:"Biological hazard?",o:["Needle-stick","Hep B/C","Toxic","Cuts"],a:1,e:"Hepatitis B & C"},
+            {s:"Waste",q:"Radioactive materials?",o:["Infectious","Pathological","Radioactive","Pharmaceutical"],a:2,e:"Radioactive waste"},
+            {s:"Waste",q:"Incineration advantage?",o:["Low cost","No pollution","Reduces volume","Energy efficient"],a:2,e:"Reduces volume, destroys pathogens"},
+            {s:"Waste",q:"Microwave treatment for?",o:["Anatomical","Microbiological","Chemical","Radioactive"],a:1,e:"For microbiological waste"},
+            {s:"Waste",q:"Waste minimization?",o:["Increase","Reduce at source","Landfill","Burning"],a:1,e:"Reduce generation at source"},
+            {s:"Waste",q:"Radioactive waste from?",o:["OT","Labs","Radiology","Kitchen"],a:2,e:"Radiology departments"},
+            {s:"Waste",q:"Biohazard symbol purpose?",o:["Decoration","Warning","Identification","Weight"],a:1,e:"Warns of hazardous material"},
+
+            {s:"Water",q:"Basic daily requirement?",o:["1L","2L","3L","4L"],a:1,e:"2 liters per head for survival"},
+            {s:"Water",q:"Adequate domestic supply?",o:["50-100L","150-200L","250-300L","350-400L"],a:1,e:"150-200 liters per capita"},
+            {s:"Water",q:"Purest natural water?",o:["Surface","Ground","Rain","River"],a:2,e:"Rain water is purest"},
+            {s:"Water",q:"Most contaminated source?",o:["Rain","Ground","Surface","Spring"],a:2,e:"Surface water most contaminated"},
+            {s:"Water",q:"Impounding reservoir?",o:["Natural lake","Artificial lake","Underground","Dam"],a:1,e:"Artificial lake for storage"},
+            {s:"Water",q:"Good quality clear water?",o:["Rivers","Tanks","Reservoirs","Ponds"],a:2,e:"Impounding reservoirs"},
+            {s:"Water",q:"Ground water advantage?",o:["High minerals","Needs pumping","Pathogen-free","Turbid"],a:2,e:"Free from pathogens"},
+            {s:"Water",q:"Ground water disadvantage?",o:["Pathogen-free","High minerals","Dry season","No treatment"],a:1,e:"High mineral content"},
+            {s:"Water",q:"Shallow well?",o:["Below impervious","Above impervious","Under pressure","Spring"],a:1,e:"Above first impervious layer"},
+            {s:"Water",q:"Deep well?",o:["Subsoil","Below impervious","Surface","Rain"],a:1,e:"Below first impervious layer"},
+            {s:"Water",q:"Artesian well?",o:["Shallow","Under pressure","Spring","Sanitary"],a:1,e:"Water rises under pressure"},
+            {s:"Water",q:"Sanitary well distance?",o:["5m","10m","15m","20m"],a:2,e:"Not less than 15m"},
+            {s:"Water",q:"Sanitary well?",o:["Under pressure","Protected against contamination","Shallow","Spring"],a:1,e:"Properly located and protected"},
+            {s:"Water",q:"Well lining depth?",o:["3m","6m","9m","12m"],a:1,e:"At least 6m"},
+            {s:"Water",q:"Infective agent disease?",o:["Schisto","Dracontiasis","Hep A","Guinea worm"],a:2,e:"Viral hepatitis A"},
+            {s:"Water",q:"Snail-borne disease?",o:["Cholera","Typhoid","Schistosomiasis","Amoebiasis"],a:2,e:"Schistosomiasis from snails"},
+            {s:"Water",q:"Fluoride deficiency?",o:["Fluorosis","Caries","Skeletal","Goiter"],a:1,e:"Causes dental caries"},
+            {s:"Water",q:"Excess nitrates?",o:["Goiter","Cyanosis in infants","Caries","Lead poisoning"],a:1,e:"Cyanosis in infants"},
+            {s:"Water",q:"Excess lead?",o:["Goiter","Cyanosis","Lead poisoning","Fluorosis"],a:2,e:"Causes lead poisoning"},
+            {s:"Water",q:"Water-washed diseases?",o:["Cholera/typhoid","Shigella/conjunctivitis","Schisto","Malaria/dengue"],a:1,e:"Shigellosis and conjunctivitis"},
+            {s:"Water",q:"Mosquito-borne water diseases?",o:["Cholera/typhoid","Hep A/E","Malaria/dengue","Amoebiasis/giardia"],a:2,e:"Malaria and dengue fever"},
+            {s:"Water",q:"Max well distance?",o:["50m","100m","150m","200m"],a:1,e:"Maximum 100m from users"},
+            {s:"Water",q:"Cyclops causes?",o:["Schisto","Guinea worm","Cholera","Typhoid"],a:1,e:"Dracontiasis (Guinea worm)"},
+            {s:"Water",q:"Iodine deficiency?",o:["Caries","Goiter","Anemia","Cyanosis"],a:1,e:"Causes goiter"},
+            {s:"Water",q:"Organic impurities effect?",o:["Lead","Goiter","Diarrhea/gastric","Cyanosis"],a:2,e:"Diarrhea and gastric disturbances"}
+        ];
+
+        let current = 0, score = 0, answers = [], done = [];
+
+        function start() {
+            document.getElementById('start').classList.add('hidden');
+            document.getElementById('quiz').classList.remove('hidden');
+            show();
+        }
+
+        function show() {
+            const q = questions[current];
+            document.getElementById('qnum').textContent = (current+1) + '/150';
+            document.getElementById('score').textContent = score + '/150';
+            document.getElementById('tag').textContent = q.s;
+            document.getElementById('question').textContent = q.q;
+            document.getElementById('fill').style.width = ((current+1)/150*100) + '%';
+
+            const colors = {Noise:'#9b59b6',Radiation:'#e74c3c',Food:'#2ecc71',Additives:'#f39c12',Waste:'#3498db',Water:'#1abc9c'};
+            document.getElementById('tag').style.background = colors[q.s] + '33';
+            document.getElementById('tag').style.color = colors[q.s];
+
+            const opts = document.getElementById('options');
+            opts.innerHTML = '';
+            q.o.forEach((o,i) => {
+                const d = document.createElement('div');
+                d.className = 'option';
+                d.textContent = String.fromCharCode(65+i) + '. ' + o;
+                d.onclick = () => pick(i);
+                if (done[current]) {
+                    d.classList.add('disabled');
+                    if (i === q.a) d.classList.add('correct');
+                    if (i === answers[current] && i !== q.a) d.classList.add('wrong');
+                }
+                opts.appendChild(d);
+            });
+
+            const fb = document.getElementById('feedback');
+            if (done[current]) {
+                fb.className = 'feedback ' + (answers[current] === q.a ? 'correct' : 'wrong');
+                fb.textContent = (answers[current] === q.a ? '✅ ' : '❌ ') + q.e;
+                fb.classList.remove('hidden');
+            } else {
+                fb.classList.add('hidden');
+            }
+
+            document.getElementById('nextBtn').disabled = !done[current];
+            document.getElementById('nextBtn').textContent = current === 149 ? 'Finish' : 'Next';
+        }
+
+        function pick(i) {
+            if (done[current]) return;
+            const q = questions[current];
+            done[current] = true;
+            answers[current] = i;
+            if (i === q.a) score++;
+            show();
+        }
+
+        function next() {
+            if (current < 149) { current++; show(); }
+            else { results(); }
+        }
+
+        function prev() {
+            if (current > 0) { current--; show(); }
+        }
+
+        function results() {
+            document.getElementById('quiz').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+
+            const p = score/150*100;
+            document.getElementById('finalScore').textContent = score + '/150';
+            document.getElementById('emoji').textContent = p >= 90 ? '🏆' : p >= 75 ? '🌟' : p >= 60 ? '👍' : p >= 40 ? '💪' : '📚';
+            document.getElementById('msg').textContent = p >= 90 ? 'Outstanding!' : p >= 75 ? 'Excellent!' : p >= 60 ? 'Good job!' : p >= 40 ? 'Keep trying!' : 'Study more!';
+
+            const rev = document.getElementById('review');
+            rev.innerHTML = '<h3 style="margin:20px 0">Review</h3>';
+            questions.forEach((q,i) => {
+                const c = answers[i] === q.a;
+                const d = document.createElement('div');
+                d.className = 'quiz-card';
+                d.style.borderLeft = '4px solid ' + (c ? '#2ecc71' : '#e74c3c');
+                d.innerHTML = '<b>' + (i+1) + '. [' + q.s + '] ' + q.q + '</b><br><span style="color:' + (c ? '#2ecc71' : '#e74c3c') + '">Your: ' + String.fromCharCode(65+answers[i]) + '. ' + q.o[answers[i]] + '</span><br><span style="color:#2ecc71">Correct: ' + String.fromCharCode(65+q.a) + '. ' + q.o[q.a] + '</span>';
+                rev.appendChild(d);
+            });
+        }
+
+        function restart() {
+            current = 0; score = 0; answers = []; done = [];
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('start').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
